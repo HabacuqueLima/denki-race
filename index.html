@@ -85,35 +85,41 @@ function draw(){
   const half=2+z*8,len=4+z*32;
   ctx.fillStyle='#e9dfb8';ctx.fillRect(roadCenter(z)-half/2,y,half,len);
  }
- // Grupos recorrentes de 3, 5, 8 e 13 torii, com intervalos irregulares.
- // Os portais ficam apoiados nas laterais da pista, formando uma passagem alta para o carro.
+ // Grupos de 3, 5, 8 e 13 torii, com intervalos irregulares.
+ // Espaçamento maior para cada portal ser reconhecível e permitir a passagem do carro.
  const gatePattern=[3,5,8,13];
- const gateSpacing=.30,groupGaps=[2.1,3.7,1.55,4.4],gateView=10.5;
+ const gateSpacing=.95,groupGaps=[3.5,5.2,2.8,6.5],gateView=17;
  const groupStarts=[];let gateCycle=0;
  for(let g=0;g<gatePattern.length;g++){
   groupStarts.push(gateCycle);
   gateCycle+=gatePattern[g]*gateSpacing+groupGaps[g];
  }
  const travel=(offset*.00034)%gateCycle;
+ const visibleGates=[];
  for(let g=0;g<gatePattern.length;g++){
   for(let n=0;n<gatePattern[g];n++){
    const gatePos=groupStarts[g]+n*gateSpacing;
    const distance=(gatePos-travel+gateCycle)%gateCycle;
-   if(distance>gateView)continue;
-   const z=1-distance/gateView;
-   if(z<.025)continue;
-   const y=screenY(z),center=roadCenter(z),scale=.10+z*1.05;
-   const span=roadHalf(z)*.94,postH=122*scale;
-   const topY=y-postH,postTop=span*.68,postBottom=span;
-   // Pilares inclinados para fora, com as bases no nível da pista.
-   poly([[center-postTop-7*scale,topY+17*scale],[center-postTop+5*scale,topY+17*scale],[center-postBottom+7*scale,y],[center-postBottom-7*scale,y]],'#a91f1c');
-   poly([[center+postTop-5*scale,topY+17*scale],[center+postTop+7*scale,topY+17*scale],[center+postBottom+7*scale,y],[center+postBottom-7*scale,y]],'#a91f1c');
-   // Travessas ficam acima do carro; a abertura central permanece livre.
-   poly([[center-span-13*scale,topY+13*scale],[center-span-9*scale,topY+2*scale],[center+span+9*scale,topY+2*scale],[center+span+13*scale,topY+13*scale],[center+span+10*scale,topY+23*scale],[center-span-10*scale,topY+23*scale]],'#ed3026');
-   poly([[center-span-8*scale,topY+48*scale],[center+span+8*scale,topY+48*scale],[center+span+9*scale,topY+61*scale],[center-span-9*scale,topY+61*scale]],'#ed3026');
+   if(distance<=gateView)visibleGates.push({distance,z:1-distance/gateView});
   }
  }
- // car, fixed low center, angular Saab-like silhouette
+ // Desenha primeiro os portais distantes e por último os próximos.
+ visibleGates.sort((a,b)=>b.distance-a.distance);
+ for(const gate of visibleGates){
+  const z=gate.z;
+  if(z<.025)continue;
+  const y=screenY(z),center=roadCenter(z),scale=.10+z*1.05;
+  const span=roadHalf(z)*.90,postH=190*scale;
+  const topY=y-postH,postTop=span*.68,postBottom=span;
+  const beamColor='#ed3026',postColor='#a91f1c';
+  // Pilares inclinados para fora, assentados nas duas bordas da pista.
+  poly([[center-postTop-6*scale,topY+15*scale],[center-postTop+5*scale,topY+15*scale],[center-postBottom+6*scale,y],[center-postBottom-6*scale,y]],postColor);
+  poly([[center+postTop-5*scale,topY+15*scale],[center+postTop+6*scale,topY+15*scale],[center+postBottom+6*scale,y],[center+postBottom-6*scale,y]],postColor);
+  // Travessa superior e travessa inferior com vão alto e livre no centro.
+  poly([[center-span-11*scale,topY+11*scale],[center-span-8*scale,topY],[center+span+8*scale,topY],[center+span+11*scale,topY+11*scale],[center+span+9*scale,topY+19*scale],[center-span-9*scale,topY+19*scale]],beamColor);
+  poly([[center-span-7*scale,topY+63*scale],[center+span+7*scale,topY+63*scale],[center+span+7*scale,topY+72*scale],[center-span-7*scale,topY+72*scale]],beamColor);
+ }
+  // car, fixed low center, angular Saab-like silhouette
  const cx=roadCenter(.96)+steer*w*.14,cy=h*.82,carW=Math.min(w*.19,150),carH=carW*.72;
  poly([[cx-carW*.5,cy],[cx-carW*.43,cy-carH*.45],[cx-carW*.3,cy-carH*.88],[cx+carW*.3,cy-carH*.88],[cx+carW*.43,cy-carH*.45],[cx+carW*.5,cy]],'#c92320');
  poly([[cx-carW*.29,cy-carH*.49],[cx-carW*.22,cy-carH*.81],[cx+carW*.22,cy-carH*.81],[cx+carW*.29,cy-carH*.49]],'#243c40');
