@@ -109,7 +109,8 @@ function draw(){
   const z=gate.z;
   if(z<.025)continue;
   const y=screenY(z),center=roadCenter(z),scale=.10+z*1.05;
-  if(z>.76)continue;\n  const span=roadHalf(z)*.82,postH=168*scale;
+  if(z>.76)continue;
+  const span=roadHalf(z)*.82,postH=168*scale;
   const topY=y-postH,postTop=span*.68,postBottom=span;
   const beamColor='#ed3026',postColor='#a91f1c';
   // Pilares inclinados para fora, assentados nas duas bordas da pista.
