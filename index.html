@@ -23,7 +23,7 @@ canvas{display:block;width:100%;height:100%}#hud{position:fixed;inset:0;pointer-
 (()=>{
 const canvas=document.getElementById('view'),ctx=canvas.getContext('2d',{alpha:false});
 const speedEl=document.getElementById('speed'),startEl=document.getElementById('start');
-let w=0,h=0,dpr=1,speed=0,steer=0,offset=0,started=false,frame=0;
+let w=0,h=0,dpr=1,speed=0,steer=0,offset=0,started=false,frame=0,roadCurve=0;
 const keys={};
 function resize(){dpr=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;canvas.width=Math.floor(w*dpr);canvas.height=Math.floor(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
 addEventListener('resize',resize);resize();
@@ -33,27 +33,29 @@ function poly(points,color){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(point
 function tree(x,y,s,shade){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle='#654b35';ctx.fillRect(-3,-30,6,30);poly([[-25,-28],[0,-90],[25,-28]],shade);poly([[-21,-48],[0,-108],[21,-48]],shade==='#28613e'?'#4b8950':'#28613e');ctx.restore()}
 function draw(){
  frame++;const horizon=h*.39,vanX=w*.5+Math.sin(offset*.0007)*w*.08;
+ roadCurve=Math.sin(offset*.00022+0.7)*w*.095+Math.sin(offset*.00051)*w*.035;
+ const roadCenter=(z)=>vanX+roadCurve*Math.pow(z,1.55);
  // sky and distant mountain silhouettes
  const sky=ctx.createLinearGradient(0,0,0,horizon+40);sky.addColorStop(0,'#85b7b2');sky.addColorStop(1,'#d0d4b5');ctx.fillStyle=sky;ctx.fillRect(0,0,w,horizon+2);
  poly([[0,horizon+20],[w*.12,horizon-35],[w*.25,horizon+8],[w*.42,horizon-55],[w*.58,horizon+5],[w*.78,horizon-42],[w,horizon+10],[w,horizon+90],[0,horizon+90]],'#668b78');
  poly([[0,horizon+45],[w*.18,horizon+5],[w*.33,horizon+55],[w*.54,horizon-5],[w*.7,horizon+50],[w*.9,horizon+8],[w,horizon+38],[w,horizon+100],[0,horizon+100]],'#426d56');
  ctx.fillStyle='#397849';ctx.fillRect(0,horizon,w,h-horizon);
  // forest silhouettes along edges
- for(let i=0;i<17;i++){const depth=(i/17),y=horizon+depth*depth*(h*.62);const scale=.25+depth*1.45;const spread=w*.18+depth*w*.55;const drift=Math.sin(offset*.0008+depth*5)*w*.025;
- tree(vanX-spread+drift,y,scale,i%2?'#28613e':'#1d5038');tree(vanX+spread+drift,y,scale,i%3?'#397849':'#28613e')}
+ for(let i=0;i<23;i++){const depth=(i/23),z=.08+((depth+(offset*.00016)%1)%1),y=horizon+Math.pow(z,1.75)*(h-horizon);const scale=.22+z*1.65;const spread=w*(.10+z*.53);const center=roadCenter(z);const drift=Math.sin(offset*.0008+depth*5)*w*.018;
+ tree(center-spread+drift,y,scale,i%2?'#28613e':'#1d5038');tree(center+spread+drift,y,scale,i%3?'#397849':'#28613e')}
  // road trapezoid, moving dashed markings
- const roadTop=w*.035,roadBottom=w*.43;
- poly([[vanX-roadTop,horizon],[vanX+roadTop,horizon],[vanX+roadBottom,h],[vanX-roadBottom,h]],'#343a3a');
- poly([[vanX-roadTop-5,horizon],[vanX-roadTop,horizon],[vanX-roadBottom-8,h],[vanX-roadBottom,h]],'#c92722');
- poly([[vanX+roadTop,horizon],[vanX+roadTop+5,horizon],[vanX+roadBottom,h],[vanX+roadBottom+8,h]],'#c92722');
+ const roadTop=w*.035,roadBottom=w*.43,topX=roadCenter(0),bottomX=roadCenter(1);
+ poly([[topX-roadTop,horizon],[topX+roadTop,horizon],[bottomX+roadBottom,h],[bottomX-roadBottom,h]],'#343a3a');
+ poly([[topX-roadTop-5,horizon],[topX-roadTop,horizon],[bottomX-roadBottom-8,h],[bottomX-roadBottom,h]],'#c92722');
+ poly([[topX+roadTop,horizon],[topX+roadTop+5,horizon],[bottomX+roadBottom,h],[bottomX+roadBottom+8,h]],'#c92722');
  // shoulders and edge stripes
- for(const side of [-1,1]){poly([[vanX+side*roadTop,horizon],[vanX+side*(roadTop+2),horizon],[vanX+side*(roadBottom+4),h],[vanX+side*roadBottom,h]],'#e7dfc5')}
+ for(const side of [-1,1]){poly([[topX+side*roadTop,horizon],[topX+side*(roadTop+2),horizon],[bottomX+side*(roadBottom+4),h],[bottomX+side*roadBottom,h]],'#e7dfc5')}
  // dashed center line in perspective
- for(let i=0;i<12;i++){const z=((i/12+(offset*.0009)%1)%1);const y=horizon+Math.pow(z,1.75)*(h-horizon);const half=2+z*9;const len=4+z*34;ctx.fillStyle='#e9dfb8';ctx.fillRect(vanX-half/2,y,half,len)}
+ for(let i=0;i<12;i++){const z=((i/12+(offset*.0009)%1)%1);const y=horizon+Math.pow(z,1.75)*(h-horizon);const half=2+z*9;const len=4+z*34;ctx.fillStyle='#e9dfb8';ctx.fillRect(roadCenter(z)-half/2,y,half,len)}
  // torii gates at varying distances
- for(let i=0;i<3;i++){const z=((i/3+(offset*.00034)%1)%1);if(z<.06)continue;const y=horizon+Math.pow(z,1.8)*(h-horizon);const scale=.08+z*.9;const span=(w*.045+z*w*.28);ctx.fillStyle='#c92722';ctx.fillRect(vanX-span,y-54*scale,5*scale,54*scale);ctx.fillRect(vanX+span-5*scale,y-54*scale,5*scale,54*scale);ctx.fillRect(vanX-span-8*scale,y-57*scale,2*span+16*scale,7*scale);ctx.fillRect(vanX-span-4*scale,y-64*scale,2*span+8*scale,5*scale)}
+ for(let i=0;i<3;i++){const z=((i/3+(offset*.00034)%1)%1);if(z<.06)continue;const y=horizon+Math.pow(z,1.8)*(h-horizon);const center=roadCenter(z),scale=.08+z*.9;const span=(w*.045+z*w*.28);ctx.fillStyle='#c92722';ctx.fillRect(center-span,y-54*scale,5*scale,54*scale);ctx.fillRect(center+span-5*scale,y-54*scale,5*scale,54*scale);ctx.fillRect(center-span-8*scale,y-57*scale,2*span+16*scale,7*scale);ctx.fillRect(center-span-4*scale,y-64*scale,2*span+8*scale,5*scale)}
  // car, fixed low center, angular Saab-like silhouette
- const cx=w*.5+steer*w*.09,cy=h*.82,carW=Math.min(w*.19,150),carH=carW*.72;
+ const cx=w*.5+steer*w*.14,cy=h*.82,carW=Math.min(w*.19,150),carH=carW*.72;
  poly([[cx-carW*.5,cy],[cx-carW*.43,cy-carH*.45],[cx-carW*.3,cy-carH*.88],[cx+carW*.3,cy-carH*.88],[cx+carW*.43,cy-carH*.45],[cx+carW*.5,cy]],'#c92320');
  poly([[cx-carW*.29,cy-carH*.49],[cx-carW*.22,cy-carH*.81],[cx+carW*.22,cy-carH*.81],[cx+carW*.29,cy-carH*.49]],'#243c40');
  poly([[cx-carW*.48,cy-carH*.05],[cx-carW*.42,cy-carH*.35],[cx-carW*.32,cy-carH*.35],[cx-carW*.29,cy-carH*.05]],'#171a1a');
@@ -64,6 +66,8 @@ function draw(){
  if(keys.arrowdown||keys.s)speed=Math.max(0,speed-1.1);
  steer+=(Number(!!(keys.arrowright||keys.d))-Number(!!(keys.arrowleft||keys.a)))*.012;steer*=.94;
  offset+=speed*.8;speedEl.textContent=String(Math.round(speed)).padStart(3,'0');
+ // subtle speed streaks near the edges, increasing with velocity
+ if(speed>70){ctx.save();ctx.globalAlpha=Math.min(.28,(speed-70)/420);ctx.strokeStyle='#e7e4cf';ctx.lineWidth=1;for(let i=0;i<9;i++){const yy=horizon+((i*83+offset*2.1)%(h-horizon));const side=i%2?1:-1;const xx=roadCenter((yy-horizon)/(h-horizon))+side*(roadBottom*.82+((i*37)%90));ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx+side*(8+speed*.12),yy+12+speed*.05);ctx.stroke()}ctx.restore()}
  requestAnimationFrame(draw)
 }
 draw();
