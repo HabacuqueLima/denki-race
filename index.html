@@ -32,9 +32,9 @@ addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 function poly(points,color){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);ctx.closePath();ctx.fill()}
 function tree(x,y,s,shade){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle='#654b35';ctx.fillRect(-3,-30,6,30);poly([[-25,-28],[0,-90],[25,-28]],shade);poly([[-21,-48],[0,-108],[21,-48]],shade==='#28613e'?'#4b8950':'#28613e');ctx.restore()}
 function draw(){
- frame++;const horizon=h*.39,vanX=w*.5+Math.sin(offset*.0007)*w*.08;
+ frame++;const horizon=h*.44,vanX=w*.5+Math.sin(offset*.0007)*w*.08;
  roadCurve=Math.sin(offset*.00022+0.7)*w*.20;
- const roadCenter=(z)=>vanX+(Math.sin(offset*.00022+z*3.4)-Math.sin(offset*.00022))*w*.22+(Math.sin(offset*.00051+z*6.2)-Math.sin(offset*.00051))*w*.075;
+ const roadCenter=(z)=>vanX+(Math.sin(offset*.00022+z*3.4)-Math.sin(offset*.00022))*w*.17+(Math.sin(offset*.00051+z*6.2)-Math.sin(offset*.00051))*w*.055;
  // sky and distant mountain silhouettes
  const sky=ctx.createLinearGradient(0,0,0,horizon+40);sky.addColorStop(0,'#85b7b2');sky.addColorStop(1,'#d0d4b5');ctx.fillStyle=sky;ctx.fillRect(0,0,w,horizon+2);
  poly([[0,horizon+20],[w*.12,horizon-35],[w*.25,horizon+8],[w*.42,horizon-55],[w*.58,horizon+5],[w*.78,horizon-42],[w,horizon+10],[w,horizon+90],[0,horizon+90]],'#668b78');
@@ -44,17 +44,42 @@ function draw(){
  for(let i=0;i<42;i++){const depth=(i/42),z=.045+((depth+(offset*.00022)%1)%1),y=horizon+Math.pow(z,1.72)*(h-horizon);const scale=.28+z*2.0;const spread=w*(.13+z*.57);const center=roadCenter(z);const drift=Math.sin(offset*.0008+depth*5)*w*.018;
  tree(center-spread+drift,y,scale,i%3?'#28613e':'#1d5038');tree(center+spread+drift,y,scale,i%4?'#397849':'#28613e');
  if(i%2===0){tree(center-spread*1.28-drift,y+8,scale*.72,'#1d5038');tree(center+spread*1.28+drift,y+8,scale*.72,'#28613e')}}
- // road trapezoid, moving dashed markings
- const roadTop=w*.027,roadBottom=w*.39,topX=roadCenter(0),bottomX=roadCenter(1);
- poly([[topX-roadTop,horizon],[topX+roadTop,horizon],[bottomX+roadBottom,h],[bottomX-roadBottom,h]],'#343a3a');
- poly([[topX-roadTop-5,horizon],[topX-roadTop,horizon],[bottomX-roadBottom-8,h],[bottomX-roadBottom,h]],'#c92722');
- poly([[topX+roadTop,horizon],[topX+roadTop+5,horizon],[bottomX+roadBottom,h],[bottomX+roadBottom+8,h]],'#c92722');
- // shoulders and edge stripes
- for(const side of [-1,1]){poly([[topX+side*roadTop,horizon],[topX+side*(roadTop+2),horizon],[bottomX+side*(roadBottom+4),h],[bottomX+side*roadBottom,h]],'#e7dfc5')}
- // dashed center line in perspective
- for(let i=0;i<16;i++){const z=((i/16+(offset*.0009)%1)%1);const y=horizon+Math.pow(z,1.75)*(h-horizon);const half=2+z*9;const len=4+z*34;ctx.fillStyle='#e9dfb8';ctx.fillRect(roadCenter(z)-half/2,y,half,len)}
- // torii gates at varying distances
- for(let i=0;i<4;i++){const z=((i/4+(offset*.00034)%1)%1);if(z<.06)continue;const y=horizon+Math.pow(z,1.8)*(h-horizon);const center=roadCenter(z),scale=.08+z*.9;const span=(w*.045+z*w*.28);ctx.fillStyle='#c92722';ctx.fillRect(center-span,y-54*scale,5*scale,54*scale);ctx.fillRect(center+span-5*scale,y-54*scale,5*scale,54*scale);ctx.fillRect(center-span-8*scale,y-57*scale,2*span+16*scale,7*scale);ctx.fillRect(center-span-4*scale,y-64*scale,2*span+8*scale,5*scale)}
+ // road built as perspective slices so every section follows the same curve
+ const roadTop=w*.027,roadBottom=w*.39;
+ const roadHalf=(z)=>roadTop+(roadBottom-roadTop)*Math.pow(z,1.12);
+ const screenY=(z)=>horizon+Math.pow(z,1.75)*(h-horizon);
+ const slices=72;
+ for(let i=0;i<slices;i++){
+  const z0=i/slices,z1=(i+1)/slices;
+  const x0=roadCenter(z0),x1=roadCenter(z1),y0=screenY(z0),y1=screenY(z1);
+  const r0=roadHalf(z0),r1=roadHalf(z1);
+  poly([[x0-r0,y0],[x0+r0,y0],[x1+r1,y1],[x1-r1,y1]],'#343a3a');
+  const stripe0=2+z0*7,stripe1=2+z1*7;
+  poly([[x0-r0,y0],[x0-r0+stripe0,y0],[x1-r1+stripe1,y1],[x1-r1,y1]],'#c92722');
+  poly([[x0+r0-stripe0,y0],[x0+r0,y0],[x1+r1,y1],[x1+r1-stripe1,y1]],'#c92722');
+  const edge0=1+z0*2.2,edge1=1+z1*2.2;
+  poly([[x0-r0+stripe0,y0],[x0-r0+stripe0+edge0,y0],[x1-r1+stripe1+edge1,y1],[x1-r1+stripe1,y1]],'#e7dfc5');
+  poly([[x0+r0-stripe0-edge0,y0],[x0+r0-stripe0,y0],[x1+r1-stripe1,y1],[x1+r1-stripe1-edge1,y1]],'#e7dfc5');
+ }
+ // dashed center line follows the road center through every bend
+ for(let i=0;i<16;i++){
+  const z=((i/16+(offset*.0009)%1)%1),y=screenY(z);
+  const half=2+z*8,len=4+z*32;
+  ctx.fillStyle='#e9dfb8';ctx.fillRect(roadCenter(z)-half/2,y,half,len);
+ }
+ // tall torii gates, aligned to the exact road position at their depth
+ for(let i=0;i<4;i++){
+  const z=((i/4+(offset*.00034)%1)%1);if(z<.035)continue;
+  const y=screenY(z),center=roadCenter(z),scale=.10+z*1.05;
+  const span=roadHalf(z)*.94,postW=6*scale,postH=112*scale;
+  ctx.fillStyle='#a91f1c';
+  ctx.fillRect(center-span,y-postH,postW,postH);
+  ctx.fillRect(center+span-postW,y-postH,postW,postH);
+  ctx.fillStyle='#c92722';
+  ctx.fillRect(center-span-10*scale,y-postH-8*scale,2*span+20*scale,10*scale);
+  ctx.fillRect(center-span-5*scale,y-postH-17*scale,2*span+10*scale,7*scale);
+  ctx.fillRect(center-span+8*scale,y-postH+postH*.48,2*span-16*scale,5*scale);
+ }
  // car, fixed low center, angular Saab-like silhouette
  const cx=roadCenter(.96)+steer*w*.14,cy=h*.82,carW=Math.min(w*.19,150),carH=carW*.72;
  poly([[cx-carW*.5,cy],[cx-carW*.43,cy-carH*.45],[cx-carW*.3,cy-carH*.88],[cx+carW*.3,cy-carH*.88],[cx+carW*.43,cy-carH*.45],[cx+carW*.5,cy]],'#c92320');
