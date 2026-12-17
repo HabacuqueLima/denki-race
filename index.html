@@ -50,6 +50,11 @@ function draw(){
  const roadCenter=(z)=>vanX+(Math.sin(offset*.00022+z*3.4)-Math.sin(offset*.00022))*w*.17+(Math.sin(offset*.00051+z*6.2)-Math.sin(offset*.00051))*w*.055;
  // sky and distant mountain silhouettes
  const sky=ctx.createLinearGradient(0,0,0,horizon+40);sky.addColorStop(0,'#85b7b2');sky.addColorStop(1,'#d0d4b5');ctx.fillStyle=sky;ctx.fillRect(0,0,w,horizon+2);
+ // Vaporwave sun: warm gradient disc with horizontal scanline cutouts.
+ const sunX=w*.73,sunY=horizon*.43,sunR=Math.min(w*.115,horizon*.34,105);
+ const sunGrad=ctx.createLinearGradient(0,sunY-sunR,0,sunY+sunR);sunGrad.addColorStop(0,'#fff18a');sunGrad.addColorStop(.38,'#ff9a72');sunGrad.addColorStop(.72,'#f34f91');sunGrad.addColorStop(1,'#8c55bd');
+ ctx.save();ctx.beginPath();ctx.arc(sunX,sunY,sunR,0,Math.PI*2);ctx.clip();ctx.fillStyle=sunGrad;ctx.fillRect(sunX-sunR,sunY-sunR,sunR*2,sunR*2);
+ for(let sy=sunY+sunR*.12;sy<sunY+sunR;sy+=sunR*.15){ctx.fillStyle='#85b7b2';ctx.fillRect(sunX-sunR,sy,sunR*2,Math.max(2,sunR*.055));}ctx.restore();
  poly([[0,horizon+20],[w*.12,horizon-35],[w*.25,horizon+8],[w*.42,horizon-55],[w*.58,horizon+5],[w*.78,horizon-42],[w,horizon+10],[w,horizon+90],[0,horizon+90]],'#668b78');
  poly([[0,horizon+45],[w*.18,horizon+5],[w*.33,horizon+55],[w*.54,horizon-5],[w*.7,horizon+50],[w*.9,horizon+8],[w,horizon+38],[w,horizon+100],[0,horizon+100]],'#426d56');
  ctx.fillStyle='#397849';ctx.fillRect(0,horizon,w,h-horizon);
@@ -80,25 +85,32 @@ function draw(){
   const half=2+z*8,len=4+z*32;
   ctx.fillStyle='#e9dfb8';ctx.fillRect(roadCenter(z)-half/2,y,half,len);
  }
- // Torii inspirados no símbolo do Torii Synth Studio.
- // Surgem em pequenos grupos, com trechos longos de estrada sem portais.
- const gateCycle=3.6,gateCluster=1.15,gateSpacing=.34;
- for(let i=0;i<3;i++){
-  const phase=((offset*.00034+i*gateSpacing)%gateCycle);
-  if(phase>=gateCluster)continue;
-  const z=phase/gateCluster;
-  if(z<.035)continue;
-  const y=screenY(z),center=roadCenter(z),scale=.10+z*1.05;
-  const span=roadHalf(z)*.94,postH=122*scale;
-  const topY=y-postH,postTop=span*.68,postBottom=span;
-  // pilares inclinados para fora, como no desenho do logotipo
-  ctx.fillStyle='#a91f1c';
-  poly([[center-postTop-7*scale,topY+17*scale],[center-postTop+5*scale,topY+17*scale],[center-postBottom+7*scale,y],[center-postBottom-7*scale,y]],'#a91f1c');
-  poly([[center+postTop-5*scale,topY+17*scale],[center+postTop+7*scale,topY+17*scale],[center+postBottom+7*scale,y],[center+postBottom-7*scale,y]],'#a91f1c');
-  // travessa superior larga, com pontas angulares
-  poly([[center-span-13*scale,topY+13*scale],[center-span-9*scale,topY+2*scale],[center+span+9*scale,topY+2*scale],[center+span+13*scale,topY+13*scale],[center+span+10*scale,topY+23*scale],[center-span-10*scale,topY+23*scale]],'#ed3026');
-  // segunda travessa horizontal, mais estreita e robusta
-  poly([[center-span-8*scale,topY+48*scale],[center+span+8*scale,topY+48*scale],[center+span+9*scale,topY+61*scale],[center-span-9*scale,topY+61*scale]],'#ed3026');
+ // Torii em grupos Fibonacci: 3, 5, 8, 13 ... até 89; depois diminuem até zero.
+ // Cada grupo é seguido por um intervalo livre. A sequência inteira se repete.
+ const gatePattern=[3,5,8,13,21,34,55,89,55,34,21,13,8,5,3,0];
+ const gateSpacing=.145,groupGap=1.65,gateView=10.5;
+ const groupStarts=[];let gateCycle=0;
+ for(const count of gatePattern){groupStarts.push(gateCycle);gateCycle+=count*gateSpacing+groupGap;}
+ const travel=(offset*.00034)%gateCycle;
+ for(let g=0;g<gatePattern.length;g++){
+  const count=gatePattern[g];
+  for(let n=0;n<count;n++){
+   const gatePos=groupStarts[g]+n*gateSpacing;
+   const distance=(gatePos-travel+gateCycle)%gateCycle;
+   if(distance>gateView)continue;
+   const z=1-distance/gateView;
+   if(z<.025)continue;
+   const y=screenY(z),center=roadCenter(z),scale=.10+z*1.05;
+   const span=roadHalf(z)*.94,postH=122*scale;
+   const topY=y-postH,postTop=span*.68,postBottom=span;
+   // Pilares inclinados para fora, como no desenho do logotipo.
+   poly([[center-postTop-7*scale,topY+17*scale],[center-postTop+5*scale,topY+17*scale],[center-postBottom+7*scale,y],[center-postBottom-7*scale,y]],'#a91f1c');
+   poly([[center+postTop-5*scale,topY+17*scale],[center+postTop+7*scale,topY+17*scale],[center+postBottom+7*scale,y],[center+postBottom-7*scale,y]],'#a91f1c');
+   // Travessa superior larga e angular.
+   poly([[center-span-13*scale,topY+13*scale],[center-span-9*scale,topY+2*scale],[center+span+9*scale,topY+2*scale],[center+span+13*scale,topY+13*scale],[center+span+10*scale,topY+23*scale],[center-span-10*scale,topY+23*scale]],'#ed3026');
+   // Segunda travessa horizontal.
+   poly([[center-span-8*scale,topY+48*scale],[center+span+8*scale,topY+48*scale],[center+span+9*scale,topY+61*scale],[center-span-9*scale,topY+61*scale]],'#ed3026');
+  }
  }
  // car, fixed low center, angular Saab-like silhouette
  const cx=roadCenter(.96)+steer*w*.14,cy=h*.82,carW=Math.min(w*.19,150),carH=carW*.72;
