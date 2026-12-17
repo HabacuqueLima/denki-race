@@ -40,22 +40,23 @@ import * as THREE from 'three';
 const mount=document.querySelector('#game');
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9bc5c0);
-scene.fog=new THREE.Fog(0x9bc5c0,95,310);
+scene.fog=new THREE.Fog(0x9bc5c0,180,520);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,600);
-camera.position.set(0,5.3,12);
-const renderer=new THREE.WebGLRenderer({antialias:false});
+camera.position.set(0,7,19);
+const renderer=new THREE.WebGLRenderer({antialias:false,alpha:false});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.setClearColor(0x9bc5c0,1);
 mount.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe7f1d8,0x345044,2.0));
 const sun=new THREE.DirectionalLight(0xffe5bd,2.0);sun.position.set(-30,60,25);scene.add(sun);
 
-const mat=(color)=>new THREE.MeshStandardMaterial({color,flatShading:true,roughness:1});
+const mat=(color)=>new THREE.MeshStandardMaterial({color,flatShading:true,roughness:1,side:THREE.DoubleSide});
 const grass=mat(0x397849),darkGrass=mat(0x1d5038),leaf=mat(0x28613e),leaf2=mat(0x4b8950);
 const roadMat=mat(0x343a3a),edgeMat=mat(0xe3dfca),lineMat=mat(0xe9dfb8),redMat=mat(0xc92722),whiteMat=mat(0xe7e1d3);
 const world=new THREE.Group();scene.add(world);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(1000,1000),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;world.add(ground);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(2000,2000),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;world.add(ground);
 
 const roadWidth=12,segments=260,step=5;
 const centers=[];
@@ -133,11 +134,11 @@ function animate(){
  const p=progress%segments,track=sampleTrack(p),ahead=sampleTrack(Math.min(segments-1,p+2.5));
  const dx=ahead.x-track.x,dz=ahead.z-track.z,len=Math.hypot(dx,dz)||1;
  const nx=-dz/len,nz=dx/len;
- const lateral=steer*13;
- car.position.set(track.x+nx*lateral,.03,track.z+5.5);
+ const lateral=steer*8;
+ car.position.set(track.x+nx*lateral,.03,track.z+7.5);
  car.rotation.y=Math.atan2(dx,dz)-steer*.5;
- camera.position.lerp(new THREE.Vector3(track.x-nx*1.5,5.2,track.z+13),.08);
- camera.lookAt(track.x+nx*lateral*.35,1.2,track.z-8);
+ camera.position.lerp(new THREE.Vector3(track.x-nx*1.5,7.0,track.z+21),.08);
+ camera.lookAt(track.x+nx*lateral*.35,1.0,track.z-5);
  document.querySelector('#speed').textContent=String(Math.round(speed)).padStart(3,'0');
  renderer.render(scene,camera);
 }
