@@ -109,7 +109,7 @@ function draw(){
   const z=gate.z;
   if(z<.025)continue;
   const y=screenY(z),center=roadCenter(z),scale=.10+z*1.05;
-  const span=roadHalf(z)*.90,postH=190*scale;
+  if(z>.76)continue;\n  const span=roadHalf(z)*.82,postH=168*scale;
   const topY=y-postH,postTop=span*.68,postBottom=span;
   const beamColor='#ed3026',postColor='#a91f1c';
   // Pilares inclinados para fora, assentados nas duas bordas da pista.
@@ -117,7 +117,7 @@ function draw(){
   poly([[center+postTop-5*scale,topY+15*scale],[center+postTop+6*scale,topY+15*scale],[center+postBottom+6*scale,y],[center+postBottom-6*scale,y]],postColor);
   // Travessa superior e travessa inferior com vão alto e livre no centro.
   poly([[center-span-11*scale,topY+11*scale],[center-span-8*scale,topY],[center+span+8*scale,topY],[center+span+11*scale,topY+11*scale],[center+span+9*scale,topY+19*scale],[center-span-9*scale,topY+19*scale]],beamColor);
-  poly([[center-span-7*scale,topY+63*scale],[center+span+7*scale,topY+63*scale],[center+span+7*scale,topY+72*scale],[center-span-7*scale,topY+72*scale]],beamColor);
+  poly([[center-span-7*scale,topY+39*scale],[center+span+7*scale,topY+39*scale],[center+span+7*scale,topY+49*scale],[center-span-7*scale,topY+49*scale]],beamColor);
  }
   // car, fixed low center, angular Saab-like silhouette
  const cx=roadCenter(.96)+steer*w*.14,cy=h*.82,carW=Math.min(w*.19,150),carH=carW*.72;
