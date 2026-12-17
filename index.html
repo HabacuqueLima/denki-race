@@ -103,7 +103,7 @@ function draw(){
    const z=1-distance/gateView;
    if(z<.025)continue;
    const y=screenY(z),center=roadCenter(z),scale=.10+z*1.05;
-   const span=roadHalf(z)*.94,postH=142*scale;
+   const span=roadHalf(z)*.94,postH=122*scale;
    const topY=y-postH,postTop=span*.68,postBottom=span;
    // Pilares inclinados para fora, com as bases no nível da pista.
    poly([[center-postTop-7*scale,topY+17*scale],[center-postTop+5*scale,topY+17*scale],[center-postBottom+7*scale,y],[center-postBottom-7*scale,y]],'#a91f1c');
