@@ -80,18 +80,25 @@ function draw(){
   const half=2+z*8,len=4+z*32;
   ctx.fillStyle='#e9dfb8';ctx.fillRect(roadCenter(z)-half/2,y,half,len);
  }
- // tall torii gates, aligned to the exact road position at their depth
- for(let i=0;i<4;i++){
-  const z=((i/4+(offset*.00034)%1)%1);if(z<.035)continue;
+ // Torii inspirados no símbolo do Torii Synth Studio.
+ // Surgem em pequenos grupos, com trechos longos de estrada sem portais.
+ const gateCycle=3.6,gateCluster=1.15,gateSpacing=.34;
+ for(let i=0;i<3;i++){
+  const phase=((offset*.00034+i*gateSpacing)%gateCycle);
+  if(phase>=gateCluster)continue;
+  const z=phase/gateCluster;
+  if(z<.035)continue;
   const y=screenY(z),center=roadCenter(z),scale=.10+z*1.05;
-  const span=roadHalf(z)*.94,postW=6*scale,postH=112*scale;
+  const span=roadHalf(z)*.94,postH=122*scale;
+  const topY=y-postH,postTop=span*.68,postBottom=span;
+  // pilares inclinados para fora, como no desenho do logotipo
   ctx.fillStyle='#a91f1c';
-  ctx.fillRect(center-span,y-postH,postW,postH);
-  ctx.fillRect(center+span-postW,y-postH,postW,postH);
-  ctx.fillStyle='#c92722';
-  ctx.fillRect(center-span-10*scale,y-postH-8*scale,2*span+20*scale,10*scale);
-  ctx.fillRect(center-span-5*scale,y-postH-17*scale,2*span+10*scale,7*scale);
-  ctx.fillRect(center-span+8*scale,y-postH+postH*.48,2*span-16*scale,5*scale);
+  poly([[center-postTop-7*scale,topY+17*scale],[center-postTop+5*scale,topY+17*scale],[center-postBottom+7*scale,y],[center-postBottom-7*scale,y]],'#a91f1c');
+  poly([[center+postTop-5*scale,topY+17*scale],[center+postTop+7*scale,topY+17*scale],[center+postBottom+7*scale,y],[center+postBottom-7*scale,y]],'#a91f1c');
+  // travessa superior larga, com pontas angulares
+  poly([[center-span-13*scale,topY+13*scale],[center-span-9*scale,topY+2*scale],[center+span+9*scale,topY+2*scale],[center+span+13*scale,topY+13*scale],[center+span+10*scale,topY+23*scale],[center-span-10*scale,topY+23*scale]],'#ed3026');
+  // segunda travessa horizontal, mais estreita e robusta
+  poly([[center-span-8*scale,topY+48*scale],[center+span+8*scale,topY+48*scale],[center+span+9*scale,topY+61*scale],[center-span-9*scale,topY+61*scale]],'#ed3026');
  }
  // car, fixed low center, angular Saab-like silhouette
  const cx=roadCenter(.96)+steer*w*.14,cy=h*.82,carW=Math.min(w*.19,150),carH=carW*.72;
